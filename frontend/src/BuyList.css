@@ -1,0 +1,39 @@
+.buylist-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+  padding: 30px;
+}
+
+.ticket-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  position: relative;
+}
+
+.ticket-event {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.ticket-price {
+  margin: 10px 0;
+  color: #555;
+}
+
+.ticket-status {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-weight: bold;
+  color: #fff;
+  position: absolute;
+  top: 20px;
+  right: 20px;
+}
+
+.ticket-status.pending { background: #ffc107; }
+.ticket-status.confirmed { background: #28a745; }
+.ticket-status.rejected { background: #dc3545; }
