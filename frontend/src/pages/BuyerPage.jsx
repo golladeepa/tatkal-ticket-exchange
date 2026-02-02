@@ -1,59 +1,184 @@
-import React, { useState, useContext, useEffect } from "react";
-import TicketContext from "../context/TicketContext";
+import { useState, useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
-import "./BuyerPage.css";
+import TicketContext from "../context/TicketContext";
+import ChatBox from "../components/ChatBox";
+import "../styles/BuyerPage.css";
 
 const BuyerPage = () => {
-  const { user, tickets, bookTicket } = useContext(TicketContext);
+  const { user } = useContext(TicketContext);
   const navigate = useNavigate();
 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [date, setDate] = useState("");
+  const [tickets, setTickets] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
 
   useEffect(() => {
     if (!user || user.role !== "buyer") navigate("/");
   }, [user, navigate]);
 
-  const filteredTickets = tickets.filter(t =>
-    t.status === "available" &&
-    (from ? t.from.includes(from) : true) &&
-    (to ? t.to.includes(to) : true) &&
-    (date ? t.date === date : true)
-  );
+  const searchTickets = async () => {
+    if (!from || !to || !date) return alert("Fill all fields");
+
+    const res = await fetch(
+      `http://localhost:5000/api/tickets/search?from=${from}&to=${to}&date=${date}`
+    );
+    const data = await res.json();
+    setTickets(data);
+  };
+
+  const requestTicket = async (ticketId) => {
+    const res = await fetch("http://localhost:5000/api/bookings/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticketId, buyerEmail: user.email })
+    });
+
+    const data = await res.json();
+    alert(data.message);
+    fetchOrders();
+  };
+
+  const markAsPaid = async (bookingId) => {
+    await fetch("http://localhost:5000/api/bookings/paid", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId })
+    });
+
+    fetchOrders();
+  };
+
+  const fetchOrders = async () => {
+    if (!user) return;
+
+    try {
+      const res = await fetch(
+        `http://localhost:5000/api/bookings/buyer/${user.email}`
+      );
+
+      const data = await res.json();
+
+      if (Array.isArray(data)) {
+        setOrders(data);
+      } else {
+        console.error("Orders response is not array:", data);
+        setOrders([]);
+      }
+    } catch (err) {
+      console.error("Fetch orders failed:", err);
+      setOrders([]);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrders();
+    const interval = setInterval(fetchOrders, 5000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  // 🧪 DEBUG: See what buyer receives
+  useEffect(() => {
+    console.log("🧾 Buyer Orders:", orders);
+  }, [orders]);
 
   return (
-    <div className="buyer-container">
-      <h1>Buyer Dashboard - {user?.email}</h1>
+    <div className="buyer-layout">
 
-      <div className="ticket-form">
-        <input placeholder="From" value={from} onChange={e => setFrom(e.target.value)} />
-        <input placeholder="To" value={to} onChange={e => setTo(e.target.value)} />
-        <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+      <div className="buyer-left">
+        <div className="buyer-bg">
+          <div className="buyer-card">
+            <h2 className="buyer-title">Buyer Dashboard</h2>
+            <p className="buyer-user">{user?.email}</p>
+
+            <div className="buyer-form">
+              <label>From</label>
+              <input value={from} onChange={e => setFrom(e.target.value)} />
+              <label>To</label>
+              <input value={to} onChange={e => setTo(e.target.value)} />
+              <label>Date</label>
+              <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+              <button className="buyer-btn" onClick={searchTickets}>
+                Search Tickets
+              </button>
+            </div>
+
+            <div className="section">
+              <h3>Available Tickets</h3>
+              {tickets.length === 0 ? (
+                <p className="empty-text">Search to see available tickets</p>
+              ) : (
+                tickets.map(t => (
+                  <div key={t.id} className="ticket-box">
+                    <p>{t.fromStation} → {t.toStation}</p>
+                    <p>Date: {t.date} | Seats: {t.seats}</p>
+                    <p>Price: ₹{t.price}</p>
+                    <button className="buyer-btn" onClick={() => requestTicket(t.id)}>
+                      Request Ticket
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="section">
+              <h3>My Orders</h3>
+              {orders.length === 0 && <p className="empty-text">No active orders</p>}
+
+              {orders.map(o => (
+                <div key={o.bookingId} className="ticket-box">
+                  <p>Status: <strong>{o.status}</strong></p>
+
+                  {o.status === "accepted" && (
+                    <button className="buyer-btn" onClick={() => markAsPaid(o.bookingId)}>
+                      I Paid
+                    </button>
+                  )}
+
+                  {o.status === "paid" && <p>Waiting for seller confirmation…</p>}
+                  {o.status === "completed" && <p>✅ Ticket received</p>}
+
+                  {(o.status === "accepted" || o.status === "paid" || o.status === "completed") && (
+                    <button className="buyer-btn" onClick={() => setActiveChat(o)}>
+                      Open Chat 💬
+                    </button>
+                  )}
+
+                  {o.ticketPdf && (
+                    <a
+                      href={`http://localhost:5000/${o.ticketPdf}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="buyer-btn"
+                      style={{ display: "inline-block", marginTop: "6px" }}
+                    >
+                      Download Ticket PDF 🎟️
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </div>
       </div>
 
-      <h2>Available Tickets</h2>
-      {filteredTickets.length === 0 ? <p>No tickets found.</p> :
-        filteredTickets.map(t => (
-          <div key={t.id} className={`ticket-card ${t.status}`}>
-            <p><strong>From:</strong> {t.from} → <strong>To:</strong> {t.to}</p>
-            <p><strong>Date:</strong> {t.date} | <strong>Seats:</strong> {t.seats}</p>
-            <p><strong>Amount:</strong> ${t.amount}</p>
-            <button onClick={() => bookTicket(t.id, user.email)}>Book Ticket</button>
-          </div>
-        ))
-      }
+      <div className={`chat-panel ${activeChat ? "open" : ""}`}>
+        {activeChat ? (
+          <>
+            <div className="chat-header">
+              <span>Chat with Seller</span>
+              <button onClick={() => setActiveChat(null)}>✕</button>
+            </div>
+            <ChatBox bookingId={activeChat.bookingId} userEmail={user.email} />
+          </>
+        ) : (
+          <div className="chat-placeholder">Select an order to chat 💬</div>
+        )}
+      </div>
 
-      <h2>My Bookings</h2>
-      {tickets.filter(t => t.buyer === user.email).length === 0 ? <p>No bookings yet.</p> :
-        tickets.filter(t => t.buyer === user.email).map(t => (
-          <div key={t.id} className={`ticket-card ${t.status}`}>
-            <p><strong>From:</strong> {t.from} → <strong>To:</strong> {t.to}</p>
-            <p><strong>Date:</strong> {t.date} | <strong>Seats:</strong> {t.seats}</p>
-            <p><strong>Status:</strong> {t.status}</p>
-          </div>
-        ))
-      }
     </div>
   );
 };

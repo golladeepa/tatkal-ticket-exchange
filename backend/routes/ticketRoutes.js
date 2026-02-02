@@ -1,17 +1,11 @@
 const express = require("express");
-const Ticket = require("../models/Ticket");
 const router = express.Router();
+const { postTicket, searchTickets, getSellerTickets } = require("../controllers/ticketController");
+const authMiddleware = require("../middleware/authMiddleware");
 
-// SELLER: Add ticket
-router.post("/add", async (req, res) => {
-  const ticket = await Ticket.create(req.body);
-  res.json(ticket);
-});
-
-// BUYER: Get all available tickets
-router.get("/all", async (req, res) => {
-  const tickets = await Ticket.find({ status: "AVAILABLE" });
-  res.json(tickets);
-});
+router.post("/post", postTicket);
+router.get("/search", searchTickets);
+router.get("/seller/:email", getSellerTickets);
+router.post("/post", authMiddleware, postTicket);
 
 module.exports = router;

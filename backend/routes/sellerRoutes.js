@@ -1,15 +1,9 @@
 const express = require("express");
 const router = express.Router();
-const ConfirmedTicket = require("../models/ConfirmedTicket");
+const { requestTicket, getSellerRequests, acceptBooking } = require("../controllers/bookingController");
 
-router.post("/accept-ticket", async (req, res) => {
-  try {
-    const ticket = new ConfirmedTicket(req.body);
-    await ticket.save();
-    res.json({ message: "Ticket Confirmed & Saved" });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
+router.post("/request", requestTicket);
+router.get("/seller/:email", getSellerRequests);
+router.post("/accept", acceptBooking);
 
 module.exports = router;

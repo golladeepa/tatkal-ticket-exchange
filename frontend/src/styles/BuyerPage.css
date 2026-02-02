@@ -1,56 +1,120 @@
-.buyer-container {
+/* Background */
+.buyer-bg {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #c2e9fb, #a1c4fd);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Segoe UI", sans-serif;
+}
+
+/* Main Card */
+.buyer-card {
+  background: white;
+  width: 440px;
+  padding: 30px;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* Title */
+.buyer-title {
+  text-align: center;
+  font-weight: 700;
+  margin-bottom: 5px;
+  background: linear-gradient(90deg, #ff8a00, #da1b60);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.buyer-user {
+  text-align: center;
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 15px;
+}
+
+/* Search Form */
+.buyer-form {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  background: url('../assets/login-bg.jpg') center/cover no-repeat;
-  color: white;
 }
 
-.buyer-box {
-  background: rgba(0, 0, 0, 0.7);
-  padding: 40px;
-  border-radius: 15px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-  width: 350px;
-  text-align: center;
+.buyer-form label {
+  margin-top: 10px;
+  font-weight: 600;
+  font-size: 14px;
 }
 
-.buyer-box input {
-  width: 100%;
+.buyer-form input {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.buyer-form input:focus {
+  border-color: #5b86e5;
+  box-shadow: 0 0 0 2px rgba(91, 134, 229, 0.15);
+}
+
+/* Sections */
+.section {
+  margin-top: 25px;
+}
+
+.empty-text {
+  font-size: 14px;
+  color: #888;
+}
+
+/* Ticket Box */
+.ticket-box {
+  background: #f8fbff;
   padding: 12px;
-  margin: 10px 0;
+  border-radius: 8px;
+  margin-top: 10px;
+  border: 1px solid #e0e0e0;
+}
+
+/* Button */
+.buyer-btn {
+  margin-top: 8px;
+  width: 100%;
+  padding: 10px;
   border-radius: 8px;
   border: none;
-}
-
-.buyer-box button {
-  width: 100%;
-  padding: 12px;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #ff6ec4, #7873f5, #42e695);
-  color: white;
   font-weight: bold;
+  color: white;
   cursor: pointer;
-  margin-top: 15px;
-  transition: 0.3s;
+  background: linear-gradient(90deg, #36d1dc, #5b86e5, #a044ff);
+  transition: 0.3s ease;
 }
 
-.buyer-box button:hover {
-  opacity: 0.8;
+.buyer-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
 }
 
-.results {
-  margin-top: 20px;
-  width: 100%;
+/* Booking Status Colors */
+.status-pending {
+  background: #fff3cd;
 }
 
-.ticket-card {
-  background: rgba(255, 255, 255, 0.9);
-  color: black;
-  padding: 15px;
-  margin-bottom: 15px;
-  border-radius: 10px;
+.status-accepted {
+  background: #d4edda;
+}
+
+.status-rejected {
+  background: #f8d7da;
+}
+.buyer-layout {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.buyer-left {
+  width: 460px;
 }

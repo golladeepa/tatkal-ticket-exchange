@@ -1,116 +1,79 @@
 const express = require("express");
-const sqlite3 = require("sqlite3").verbose();
-const bodyParser = require("body-parser");
 const cors = require("cors");
-const ExcelJS = require("exceljs");
+const http = require("http");
+const { Server } = require("socket.io");
+const db = require("./config/db");
+
+const ticketRoutes = require("./routes/ticketRoutes");
+const bookingRoutes = require("./routes/bookingRoutes");
 
 const app = express();
-const PORT = 3000;
 
+/* ---------------- MIDDLEWARE ---------------- */
 app.use(cors());
-app.use(bodyParser.json());
+app.use(express.json());
+app.use("/uploads", express.static("uploads"));
 
-const db = new sqlite3.Database("./tickets.db", (err) => {
-  if (err) console.error(err.message);
-  else console.log("Connected to SQLite database.");
+
+/* ---------------- HEALTH CHECK ---------------- */
+app.get("/", (req, res) => {
+  res.send("Tatkal Ticket Exchange Backend Running 🚀");
 });
 
-db.run(`
-CREATE TABLE IF NOT EXISTS tickets (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  buyer TEXT,
-  seller TEXT,
-  ticket TEXT,
-  amount REAL,
-  status TEXT
-)`);
+/* ---------------- API ROUTES ---------------- */
+app.use("/api/tickets", ticketRoutes);
+app.use("/api/bookings", bookingRoutes);
 
-app.post("/book", (req, res) => {
-  const { buyer, ticket, amount } = req.body;
-  if (!buyer || !ticket || !amount) {
-    return res.status(400).json({ error: "Missing fields" });
-  }
+/* ---------------- SOCKET SERVER ---------------- */
+const server = http.createServer(app);
+
+const io = new Server(server, {
+  cors: { origin: "*" },
+});
+
+/* ---------------- REAL-TIME CHAT ---------------- */
+io.on("connection", (socket) => {
+  console.log("🔌 User connected:", socket.id);
+
+  // Join booking room
+  socket.on("joinRoom", (bookingId) => {
+    socket.join("room_" + bookingId);
+  });
+
+  // Send message
+  socket.on("sendMessage", ({ bookingId, senderEmail, message, timestamp }) => {
+  if (!bookingId || !senderEmail || !message) return;
+
+  const time = timestamp || Date.now();
 
   db.run(
-    `INSERT INTO tickets (buyer, ticket, amount, status)
+    `INSERT INTO messages (bookingId, senderEmail, message, timestamp)
      VALUES (?, ?, ?, ?)`,
-    [buyer, ticket, amount, "pending"],
-    function (err) {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json({ message: "Booking requested", ticketId: this.lastID });
+    [bookingId, senderEmail, message, time],
+    (err) => {
+      if (err) {
+        console.error("DB message insert error:", err.message);
+        return;
+      }
+
+      socket.to("room_" + bookingId).emit("receiveMessage", {
+        bookingId,
+        senderEmail,
+        message,
+        timestamp: time,
+      });
     }
   );
 });
 
-app.post("/accept", (req, res) => {
-  const { ticketId, seller } = req.body;
-  if (!ticketId || !seller) {
-    return res.status(400).json({ error: "Missing fields" });
-  }
 
-  db.run(
-    `UPDATE tickets SET status = ?, seller = ? WHERE id = ?`,
-    ["confirmed", seller, ticketId],
-    function (err) {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json({ message: "Ticket confirmed" });
-    }
-  );
-});
-
-app.get("/dashboard", (req, res) => {
-  db.all(
-    `SELECT * FROM tickets WHERE status = ?`,
-    ["confirmed"],
-    (err, rows) => {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json(rows);
-    }
-  );
-});
-
-app.get("/total", (req, res) => {
-  db.get(
-    `SELECT SUM(amount) AS total FROM tickets WHERE status='confirmed'`,
-    [],
-    (err, row) => {
-      if (err) return res.status(500).json({ error: err.message });
-      res.json({ total: row.total || 0 });
-    }
-  );
-});
-
-app.get("/export", (req, res) => {
-  const workbook = new ExcelJS.Workbook();
-  const sheet = workbook.addWorksheet("Tickets");
-
-  sheet.columns = [
-    { header: "ID", key: "id" },
-    { header: "Buyer", key: "buyer" },
-    { header: "Seller", key: "seller" },
-    { header: "Ticket", key: "ticket" },
-    { header: "Amount", key: "amount" },
-    { header: "Status", key: "status" }
-  ];
-
-  db.all(`SELECT * FROM tickets WHERE status='confirmed'`, [], (err, rows) => {
-    if (err) return res.status(500).send(err.message);
-
-    rows.forEach((row) => sheet.addRow(row));
-
-    res.setHeader(
-      "Content-Type",
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    );
-    res.setHeader(
-      "Content-Disposition",
-      "attachment; filename=tickets.xlsx"
-    );
-
-    workbook.xlsx.write(res).then(() => res.end());
+  socket.on("disconnect", () => {
+    console.log("❌ User disconnected:", socket.id);
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+/* ---------------- START SERVER ---------------- */
+const PORT = 5000;
+server.listen(PORT, () => {
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
 });

@@ -1,47 +1,185 @@
-import { useContext, useState } from "react";
+import { useState, useEffect, useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import TicketContext from "../context/TicketContext";
+import ChatBox from "../components/ChatBox";
+import "../styles/SellerPage.css";
 
 const SellerPage = () => {
-  const { tickets, postTicket, updateTicketStatus, notifications, clearNotifications, user } = useContext(TicketContext);
+  const { user } = useContext(TicketContext);
+  const navigate = useNavigate();
+
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [date, setDate] = useState("");
   const [seats, setSeats] = useState(1);
-  const [amount, setAmount] = useState(100);
+  const [price, setPrice] = useState(100);
+  const [orders, setOrders] = useState([]);
+  const [activeChat, setActiveChat] = useState(null);
 
-  const pendingTickets = tickets.filter(t => t.status==="pending");
+  useEffect(() => {
+    if (!user || user.role !== "seller") navigate("/");
+  }, [user, navigate]);
+
+  const postTicket = async () => {
+    if (!from || !to || !date) return alert("Fill all fields");
+
+    const res = await fetch("http://localhost:5000/api/tickets/post", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sellerEmail: user.email.trim(),
+        train: "Express",
+        fromStation: from,
+        toStation: to,
+        date,
+        seats,
+        price
+      })
+    });
+
+    const data = await res.json();
+    alert(data.message);
+  };
+
+  const fetchOrders = async () => {
+    if (!user) return;
+    const res = await fetch(
+      `http://localhost:5000/api/bookings/seller/${user.email.trim()}`
+    );
+    const data = await res.json();
+    setOrders(data);
+  };
+
+  const acceptRequest = async (bookingId, ticketId) => {
+    await fetch("http://localhost:5000/api/bookings/accept", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId, ticketId })
+    });
+    fetchOrders();
+  };
+
+  const confirmPayment = async (bookingId, ticketId) => {
+    await fetch("http://localhost:5000/api/bookings/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId, ticketId })
+    });
+    fetchOrders();
+  };
+
+  const uploadTicket = async (bookingId, file) => {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("ticket", file);
+
+    await fetch(`http://localhost:5000/api/bookings/upload-ticket/${bookingId}`, {
+      method: "POST",
+      body: formData,
+    });
+
+    alert("Ticket PDF sent to buyer 🎟️");
+    fetchOrders();
+  };
+
+  useEffect(() => {
+    fetchOrders();
+    const interval = setInterval(fetchOrders, 4000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   return (
-    <div className="centered-container">
-      <div className="page-container">
-        <h2>Seller Dashboard - {user?.email}</h2>
+    <div className="seller-layout">
 
-        <div className="ticket-form">
-          <h3>Post Ticket</h3>
-          <input placeholder="From" value={from} onChange={e=>setFrom(e.target.value)} />
-          <input placeholder="To" value={to} onChange={e=>setTo(e.target.value)} />
-          <input type="date" value={date} onChange={e=>setDate(e.target.value)} />
-          <input type="number" placeholder="Seats" value={seats} min="1" onChange={e=>setSeats(e.target.value)} />
-          <input type="number" placeholder="Amount" value={amount} min="1" onChange={e=>setAmount(e.target.value)} />
-          <button onClick={()=>postTicket({from,to,date,seats,amount})}>Post Ticket</button>
-        </div>
+      {/* LEFT SIDE */}
+      <div className="seller-left">
+        <div className="seller-bg">
+          <div className="seller-card">
+            <h2 className="seller-title">Seller Dashboard</h2>
+            <p className="seller-user">{user?.email}</p>
 
-        <h3>Pending Tickets</h3>
-        {pendingTickets.length===0 && <p>No pending tickets</p>}
-        {pendingTickets.map(t=>(
-          <div key={t.id} className="ticket-card">
-            <p>{t.from} → {t.to} | Date: {t.date} | Seats: {t.seats} | Amount: {t.amount}</p>
-            <button onClick={()=>updateTicketStatus(t.id,"accepted")}>Accept</button>
-            <button onClick={()=>updateTicketStatus(t.id,"rejected")}>Reject</button>
+            <div className="seller-form">
+              <label>From</label>
+              <input value={from} onChange={e => setFrom(e.target.value)} />
+
+              <label>To</label>
+              <input value={to} onChange={e => setTo(e.target.value)} />
+
+              <label>Date</label>
+              <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+
+              <label>Seats</label>
+              <input type="number" value={seats} onChange={e => setSeats(e.target.value)} />
+
+              <label>Price</label>
+              <input type="number" value={price} onChange={e => setPrice(e.target.value)} />
+
+              <button className="seller-btn" onClick={postTicket}>Post Ticket</button>
+            </div>
+
+            <div className="section">
+              <h3>Incoming Orders</h3>
+              {orders.length === 0 && <p className="empty-text">No booking requests yet</p>}
+
+              {orders.map(o => (
+                <div key={o.bookingId} className="ticket-box">
+                  <p><strong>{o.train}</strong></p>
+                  <p>{o.fromStation} → {o.toStation}</p>
+                  <p>Date: {o.date}</p>
+                  <p>Buyer: {o.buyerEmail}</p>
+                  <p>Status: <strong>{o.status}</strong></p>
+
+                  {o.status === "pending" && (
+                    <button className="accept" onClick={() => acceptRequest(o.bookingId, o.ticketId)}>
+                      Accept Request
+                    </button>
+                  )}
+
+                  {o.status === "paid" && (
+                    <button className="accept" onClick={() => confirmPayment(o.bookingId, o.ticketId)}>
+                      Payment Received
+                    </button>
+                  )}
+
+                  {/* 🧾 Upload AFTER completed */}
+                  {o.status === "completed" && (
+                    <div style={{ marginTop: "8px" }}>
+                      <input
+                        type="file"
+                        accept="application/pdf"
+                        onChange={(e) => uploadTicket(o.bookingId, e.target.files[0])}
+                      />
+                    </div>
+                  )}
+
+                  {(o.status === "accepted" || o.status === "paid" || o.status === "completed") && (
+                    <button className="seller-btn" onClick={() => setActiveChat(o)}>
+                      Open Chat 💬
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
           </div>
-        ))}
-
-        <h3>Notifications</h3>
-        {notifications.filter(n=>n.type==="seller").length===0 ? <p>No notifications</p> :
-          notifications.filter(n=>n.type==="seller").map(n=><p key={n.id}>{n.message}</p>)
-        }
-        <button onClick={()=>clearNotifications("seller")}>Clear Notifications</button>
+        </div>
       </div>
+
+      {/* RIGHT CHAT PANEL */}
+      <div className={`chat-panel ${activeChat ? "open" : ""}`}>
+        {activeChat ? (
+          <>
+            <div className="chat-header">
+              <span>Chat with {activeChat.buyerEmail}</span>
+              <button onClick={() => setActiveChat(null)}>✕</button>
+            </div>
+            <ChatBox bookingId={activeChat.bookingId} userEmail={user.email} />
+          </>
+        ) : (
+          <div className="chat-placeholder">Select an order to chat 💬</div>
+        )}
+      </div>
+
     </div>
   );
 };

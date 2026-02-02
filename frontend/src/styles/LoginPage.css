@@ -1,43 +1,88 @@
 .login-page {
   min-height: 100vh;
-  background-image: url("../assets/login-bg.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-
+  background: url("../assets/login.jpg") no-repeat center center/cover;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  position: relative;
 }
 
+/* Soft dark overlay for better contrast */
+.login-page::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+/* Glass card */
 .login-box {
-  background: rgba(255, 255, 255, 0.95);
-  padding: 30px;
-  width: 360px;
-  border-radius: 10px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-  text-align: center;
+  position: relative;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  padding: 40px 35px;
+  width: 380px;
+  border-radius: 16px;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+  z-index: 1;
 }
 
-.login-box h2 {
-  margin-bottom: 20px;
+.title {
+  text-align: center;
+  margin-bottom: 25px;
+  font-weight: 700;
+  font-size: 22px;
+  background: linear-gradient(90deg, #f7971e, #a044ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.login-box label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 12px;
+  margin-bottom: 6px;
+  display: block;
+  color: #333;
 }
 
 .login-box input,
 .login-box select {
   width: 100%;
-  padding: 10px;
-  margin-bottom: 12px;
-  border-radius: 5px;
-  border: 1px solid #ccc;
+  padding: 11px 12px;
+  border-radius: 8px;
+  border: 1px solid #d0d0d0;
+  outline: none;
+  font-size: 14px;
+  transition: all 0.2s ease;
 }
 
+.login-box input:focus,
+.login-box select:focus {
+  border-color: #a044ff;
+  box-shadow: 0 0 0 2px rgba(160, 68, 255, 0.15);
+}
+
+/* Gradient button */
 .login-box button {
+  margin-top: 20px;
   width: 100%;
-  padding: 10px;
-  background-color: #007bff;
-  color: #fff;
+  padding: 12px;
   border: none;
-  border-radius: 5px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  color: white;
   cursor: pointer;
+  background: linear-gradient(90deg, #36d1dc, #5b86e5, #a044ff);
+  background-size: 200% auto;
+  transition: 0.3s ease;
+}
+
+.login-box button:hover {
+  background-position: right center;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
 }
