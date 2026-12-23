@@ -23,14 +23,14 @@ const BuyerPage = () => {
     if (!from || !to || !date) return alert("Fill all fields");
 
     const res = await fetch(
-      `http://localhost:5000/api/tickets/search?from=${from}&to=${to}&date=${date}`
+      `https://tatkal-ticket-exchange.onrender.com/api/tickets/search?from=${from}&to=${to}&date=${date}`
     );
     const data = await res.json();
     setTickets(data);
   };
 
   const requestTicket = async (ticketId) => {
-    const res = await fetch("http://localhost:5000/api/bookings/request", {
+    const res = await fetch("https://tatkal-ticket-exchange.onrender.com/api/bookings/request", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ticketId, buyerEmail: user.email })
@@ -42,7 +42,7 @@ const BuyerPage = () => {
   };
 
   const markAsPaid = async (bookingId) => {
-    await fetch("http://localhost:5000/api/bookings/paid", {
+    await fetch("https://tatkal-ticket-exchange.onrender.com/api/bookings/paid", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bookingId })
@@ -56,7 +56,7 @@ const BuyerPage = () => {
 
     try {
       const res = await fetch(
-        `http://localhost:5000/api/bookings/buyer/${user.email}`
+        `https://tatkal-ticket-exchange.onrender.com/api/bookings/buyer/${user.email}`
       );
 
       const data = await res.json();
@@ -148,7 +148,7 @@ const BuyerPage = () => {
 
                   {o.ticketPdf && (
                     <a
-                      href={`http://localhost:5000/${o.ticketPdf}`}
+                      href={`https://tatkal-ticket-exchange.onrender.com/${o.ticketPdf}`}
                       target="_blank"
                       rel="noreferrer"
                       className="buyer-btn"

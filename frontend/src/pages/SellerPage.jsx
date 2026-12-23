@@ -23,7 +23,7 @@ const SellerPage = () => {
   const postTicket = async () => {
     if (!from || !to || !date) return alert("Fill all fields");
 
-    const res = await fetch("http://localhost:5000/api/tickets/post", {
+    const res = await fetch("https://tatkal-ticket-exchange.onrender.com/api/tickets/post", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -44,14 +44,14 @@ const SellerPage = () => {
   const fetchOrders = async () => {
     if (!user) return;
     const res = await fetch(
-      `http://localhost:5000/api/bookings/seller/${user.email.trim()}`
+      `https://tatkal-ticket-exchange.onrender.com/api/bookings/seller/${user.email.trim()}`
     );
     const data = await res.json();
     setOrders(data);
   };
 
   const acceptRequest = async (bookingId, ticketId) => {
-    await fetch("http://localhost:5000/api/bookings/accept", {
+    await fetch("https://tatkal-ticket-exchange.onrender.com/api/bookings/accept", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bookingId, ticketId })
@@ -60,7 +60,7 @@ const SellerPage = () => {
   };
 
   const confirmPayment = async (bookingId, ticketId) => {
-    await fetch("http://localhost:5000/api/bookings/confirm", {
+    await fetch("https://tatkal-ticket-exchange.onrender.com/api/bookings/confirm", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ bookingId, ticketId })
@@ -73,7 +73,7 @@ const SellerPage = () => {
     const formData = new FormData();
     formData.append("ticket", file);
 
-    await fetch(`http://localhost:5000/api/bookings/upload-ticket/${bookingId}`, {
+    await fetch(`https://tatkal-ticket-exchange.onrender.com/api/bookings/upload-ticket/${bookingId}`, {
       method: "POST",
       body: formData,
     });
